@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { OverallTotals } from '../types';
 import { MathInput } from './MathInput';
+import { usePrivacy, MASKED_DOTS } from '../hooks/usePrivacy';
+import { PrivacyToggleButton } from './PrivacyToggle';
 import {
   RotateCcw,
   Pencil,
@@ -66,6 +68,7 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
   const [showTooltip, setShowTooltip] = useState(false);
   const [showDataMenu, setShowDataMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isMasked } = usePrivacy();
 
   const handleSavePool = () => {
     const val = parseFloat(poolInput);
@@ -274,18 +277,21 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
                 <span className="text-[11px] font-semibold text-[#2E2E2C] uppercase tracking-wider">
                   Total Pool
                 </span>
-                {!isEditingPool && (
-                  <button
-                    onClick={() => {
-                      setPoolInput(totals.totalPool.toString());
-                      setIsEditingPool(true);
-                    }}
-                    className="p-1 text-[#2E2E2C]/70 hover:text-[#1A1A18] transition-colors cursor-pointer"
-                    title="Edit Starting Pool Amount"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                )}
+                <div className="flex items-center gap-0.5">
+                  <PrivacyToggleButton fieldKey="pool:total" label="total pool" preventBlur={isEditingPool} />
+                  {!isEditingPool && (
+                    <button
+                      onClick={() => {
+                        setPoolInput(totals.totalPool.toString());
+                        setIsEditingPool(true);
+                      }}
+                      className="p-1 text-[#2E2E2C]/70 hover:text-[#1A1A18] transition-colors cursor-pointer"
+                      title="Edit Starting Pool Amount"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {isEditingPool ? (
@@ -294,6 +300,9 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
                     value={totals.totalPool}
                     onChangeValue={(newVal, sessionKey) => onUpdateTotalPool(newVal, sessionKey)}
                     liveHistoryKey="total-pool"
+                    privacyKey="pool:total"
+                    privacyLabel="total pool"
+                    showPrivacyToggle={false}
                     onDone={() => setIsEditingPool(false)}
                     className="w-full text-base font-bold text-[#1A1A18] bg-[#F0EDE5] border border-[#1A1A18] rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-[#1A1A18] tabular-nums"
                     placeholder="0"
@@ -313,41 +322,60 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
                   onClick={() => setIsEditingPool(true)}
                   className="text-lg font-extrabold text-[#1A1A18] mt-0.5 cursor-pointer hover:text-[#2E2E2C] transition-colors tabular-nums"
                   title="Click to edit pool amount (supports math formulas)"
+                  aria-label={isMasked('pool:total') ? 'Hidden total pool' : undefined}
                 >
-                  {totals.totalPool.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  {isMasked('pool:total')
+                    ? MASKED_DOTS
+                    : totals.totalPool.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </div>
               )}
             </div>
 
             {/* Total Allocated */}
             <div className="bg-[#F0EDE5] p-2.5 rounded-lg border border-[#C5C3BE]">
-              <div className="text-[11px] font-semibold text-[#2E2E2C] uppercase tracking-wider">
-                Total Allocated
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[#2E2E2C] uppercase tracking-wider">
+                  Total Allocated
+                </span>
+                <PrivacyToggleButton fieldKey="pool:allocated" label="total allocated" />
               </div>
-              <div className="text-lg font-bold text-[#1A1A18] mt-0.5 tabular-nums">
-                {totals.totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              <div
+                className="text-lg font-bold text-[#1A1A18] mt-0.5 tabular-nums"
+                aria-label={isMasked('pool:allocated') ? 'Hidden total allocated' : undefined}
+              >
+                {isMasked('pool:allocated')
+                  ? MASKED_DOTS
+                  : totals.totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </div>
             </div>
 
             {/* Dedicated Fees */}
             <div className="bg-[#F0EDE5] p-2.5 rounded-lg border border-[#C5C3BE]">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-[#2E2E2C] uppercase tracking-wider">
-                <span>Dedicated Fees</span>
-                <div className="relative">
-                  <Info
-                    className="w-3 h-3 text-[#2E2E2C]/70 cursor-pointer"
-                    onMouseEnter={() => setShowTooltip(true)}
-                    onMouseLeave={() => setShowTooltip(false)}
-                  />
-                  {showTooltip && (
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 w-48 bg-[#1A1A18] text-[#F0EDE5] text-[10px] p-2 rounded shadow-lg z-50 pointer-events-none">
-                      Dedicated fees set per bucket (bank ACH, service surcharges) subtracted directly from the available pool.
-                    </div>
-                  )}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-[#2E2E2C] uppercase tracking-wider">
+                  <span>Dedicated Fees</span>
+                  <div className="relative">
+                    <Info
+                      className="w-3 h-3 text-[#2E2E2C]/70 cursor-pointer"
+                      onMouseEnter={() => setShowTooltip(true)}
+                      onMouseLeave={() => setShowTooltip(false)}
+                    />
+                    {showTooltip && (
+                      <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 w-48 bg-[#1A1A18] text-[#F0EDE5] text-[10px] p-2 rounded shadow-lg z-50 pointer-events-none">
+                        Dedicated fees set per bucket (bank ACH, service surcharges) subtracted directly from the available pool.
+                      </div>
+                    )}
+                  </div>
                 </div>
+                <PrivacyToggleButton fieldKey="pool:fees" label="dedicated fees" />
               </div>
-              <div className="text-lg font-bold text-[#2E2E2C] mt-0.5 tabular-nums">
-                {totals.totalFees.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              <div
+                className="text-lg font-bold text-[#2E2E2C] mt-0.5 tabular-nums"
+                aria-label={isMasked('pool:fees') ? 'Hidden dedicated fees' : undefined}
+              >
+                {isMasked('pool:fees')
+                  ? MASKED_DOTS
+                  : totals.totalFees.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </div>
             </div>
 
@@ -363,14 +391,24 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
             >
               <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
                 <span>Unallocated Pool</span>
-                {isOverAllocated && <AlertTriangle className="w-3.5 h-3.5 text-[#1A1A18]" />}
+                <div className="flex items-center gap-0.5">
+                  {isOverAllocated && <AlertTriangle className="w-3.5 h-3.5 text-[#1A1A18]" />}
+                  <PrivacyToggleButton
+                    fieldKey="pool:unallocated"
+                    label="unallocated pool"
+                    inverted={isFullyAllocated}
+                  />
+                </div>
               </div>
               <div
                 className={`text-lg font-extrabold mt-0.5 tabular-nums ${
                   isFullyAllocated ? 'text-[#F0EDE5]' : 'text-[#1A1A18]'
                 }`}
+                aria-label={isMasked('pool:unallocated') ? 'Hidden unallocated pool' : undefined}
               >
-                {totals.unallocatedPool.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {isMasked('pool:unallocated')
+                  ? MASKED_DOTS
+                  : totals.unallocatedPool.toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </div>
             </div>
           </div>
@@ -396,17 +434,17 @@ export const HeaderPoolBar: React.FC<HeaderPoolBarProps> = ({
               <div
                 style={{ width: `${allocatedPct}%` }}
                 className="bg-[#ed3f1c] h-full transition-all duration-300"
-                title={`Allocated: ${totals.totalAllocated.toFixed(2)}`}
+                title={isMasked('pool:allocated') ? 'Allocated: Hidden' : `Allocated: ${totals.totalAllocated.toFixed(2)}`}
               />
               <div
                 style={{ width: `${feePct}%` }}
                 className="bg-[#2E2E2C] h-full transition-all duration-300"
-                title={`Dedicated Fees: ${totals.totalFees.toFixed(2)}`}
+                title={isMasked('pool:fees') ? 'Dedicated Fees: Hidden' : `Dedicated Fees: ${totals.totalFees.toFixed(2)}`}
               />
               <div
                 style={{ width: `${unallocatedPct}%` }}
                 className="bg-[#C5C3BE] h-full transition-all duration-300"
-                title={`Unallocated: ${totals.unallocatedPool.toFixed(2)}`}
+                title={isMasked('pool:unallocated') ? 'Unallocated: Hidden' : `Unallocated: ${totals.unallocatedPool.toFixed(2)}`}
               />
             </div>
           </div>

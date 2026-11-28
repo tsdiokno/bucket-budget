@@ -18,6 +18,7 @@ import {
   findBucketById,
 } from './utils/budgetCalculations';
 import { useBudgetHistory, HistoryRevisionContext } from './hooks/useBudgetHistory';
+import { PrivacyProvider, usePrivacy } from './hooks/usePrivacy';
 import { HeaderPoolBar } from './components/HeaderPoolBar';
 import { BucketTree } from './components/BucketTree';
 import { BucketModal } from './components/BucketModal';
@@ -26,7 +27,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-export default function App() {
+function AppContent() {
+  const { isMasked } = usePrivacy();
   const {
     data,
     historyRevision,
@@ -405,6 +407,12 @@ export default function App() {
     const transferVal = amount || sourceNode.allocated;
     if (transferVal <= 0) return;
 
+    const shouldRedactAmount =
+      isMasked('transfer:amount') ||
+      isMasked('transfer:source') ||
+      isMasked(`bucket:${sourceId}:allocated`) ||
+      isMasked(`bucket:${targetId}:allocated`);
+
     commitChange((prev) => {
       let updated = updateBucketInTree(prev.buckets, sourceId, (n) => ({
         ...n,
@@ -415,9 +423,13 @@ export default function App() {
         allocated: n.allocated + transferVal,
       }));
       return { ...prev, buckets: updated };
-    }, `Transfer ${transferVal.toFixed(2)} from "${sourceNode.name}" to "${targetNode.name}"`);
+    }, shouldRedactAmount ? `Transfer funds from "${sourceNode.name}" to "${targetNode.name}"` : `Transfer ${transferVal.toFixed(2)} from "${sourceNode.name}" to "${targetNode.name}"`);
 
-    showToast(`Reallocated ${transferVal.toFixed(2)} from "${sourceNode.name}" to "${targetNode.name}"`);
+    showToast(
+      shouldRedactAmount
+        ? `Reallocated funds from "${sourceNode.name}" to "${targetNode.name}"`
+        : `Reallocated ${transferVal.toFixed(2)} from "${sourceNode.name}" to "${targetNode.name}"`
+    );
   };
 
   return (
@@ -491,5 +503,13 @@ export default function App() {
         )}
       </div>
     </HistoryRevisionContext.Provider>
+  );
+}
+
+export default function App() {
+  return (
+    <PrivacyProvider>
+      <AppContent />
+    </PrivacyProvider>
   );
 }

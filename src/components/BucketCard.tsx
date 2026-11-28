@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { BucketNode } from '../types';
 import { calculateBucketTotals } from '../utils/budgetCalculations';
 import { MathInput } from './MathInput';
+import { usePrivacy, MASKED_DOTS } from '../hooks/usePrivacy';
+import { PrivacyToggleButton } from './PrivacyToggle';
 import {
   ChevronRight,
   ChevronDown,
@@ -80,6 +82,9 @@ export const BucketCard: React.FC<BucketCardProps> = ({
   const totals = calculateBucketTotals(node);
   const hasChildren = node.children && node.children.length > 0;
   const isExpanded = expandedIds[node.id] !== false;
+  const { isMasked } = usePrivacy();
+  const allocatedMaskKey = `bucket:${node.id}:allocated`;
+  const feeMaskKey = `bucket:${node.id}:fee`;
 
   // Highlight newly created bucket and gracefully fade it out after a few seconds
   const [highlightActive, setHighlightActive] = useState(() => {
@@ -359,14 +364,27 @@ export const BucketCard: React.FC<BucketCardProps> = ({
                   value={node.allocated ?? 0}
                   onChangeValue={(newVal, sessionKey) => onQuickUpdateAllocation(node.id, newVal, sessionKey)}
                   liveHistoryKey={`alloc:${node.id}`}
+                  privacyKey={allocatedMaskKey}
+                  privacyLabel={`${node.name} allocated fund`}
                   className="w-20 sm:w-24 focus:w-40 text-right text-xs font-bold text-[#1A1A18] bg-[#F0EDE5] border border-[#C5C3BE] rounded px-1.5 py-0.5 focus:border-[#1A1A18] focus:ring-1 focus:ring-[#1A1A18] focus:outline-none tabular-nums"
                   placeholder="0"
                   title="Allocated fund — supports PEMDAS math, e.g. (1+1-500+3)/6"
                 />
               </div>
             ) : (
-              <div className="text-sm font-extrabold text-[#1A1A18] tabular-nums">
-                {totals.allocatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              <div className="flex items-center gap-1 justify-end">
+                <span
+                  className="text-sm font-extrabold text-[#1A1A18] tabular-nums"
+                  aria-label={isMasked(allocatedMaskKey) ? `Hidden ${node.name} total allocated` : undefined}
+                >
+                  {isMasked(allocatedMaskKey)
+                    ? MASKED_DOTS
+                    : totals.allocatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
+                <PrivacyToggleButton
+                  fieldKey={allocatedMaskKey}
+                  label={`${node.name} total allocated`}
+                />
               </div>
             )}
           </div>
@@ -381,6 +399,8 @@ export const BucketCard: React.FC<BucketCardProps> = ({
                 value={node.fee ?? 0}
                 onChangeValue={(newVal, sessionKey) => onQuickUpdateFee(node.id, newVal, sessionKey)}
                 liveHistoryKey={`fee:${node.id}`}
+                privacyKey={feeMaskKey}
+                privacyLabel={`${node.name} dedicated fee`}
                 className="w-16 sm:w-20 focus:w-32 text-right text-xs font-medium text-[#2E2E2C] bg-[#F0EDE5] border border-[#C5C3BE] rounded px-1.5 py-0.5 focus:border-[#1A1A18] focus:ring-1 focus:ring-[#1A1A18] focus:outline-none tabular-nums"
                 placeholder="0"
                 title="Dedicated fee — supports PEMDAS math, e.g. 50*1.05"

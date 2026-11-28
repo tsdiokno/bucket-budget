@@ -15,3 +15,9 @@
     font-family: var(--font-sans);
   }
 }
+
+.privacy-mask-input {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+

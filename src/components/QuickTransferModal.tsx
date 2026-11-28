@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { BucketNode } from '../types';
 import { flattenBuckets } from '../utils/budgetCalculations';
 import { MathInput } from './MathInput';
-import { X, ArrowRightLeft, DollarSign, Check } from 'lucide-react';
+import { usePrivacy, MASKED_DOTS } from '../hooks/usePrivacy';
+import { PrivacyToggleButton } from './PrivacyToggle';
+import { X, ArrowRightLeft } from 'lucide-react';
 
 interface QuickTransferModalProps {
   isOpen: boolean;
@@ -19,6 +21,7 @@ export const QuickTransferModal: React.FC<QuickTransferModalProps> = ({
   onClose,
   onExecuteTransfer,
 }) => {
+  const { isMasked } = usePrivacy();
   if (!isOpen || !sourceBucket) return null;
 
   const flatList = flattenBuckets(buckets).filter((b) => b.node.id !== sourceBucket.id);
@@ -59,15 +62,28 @@ export const QuickTransferModal: React.FC<QuickTransferModalProps> = ({
             <label className="block text-[11px] font-bold text-[#2E2E2C] uppercase tracking-wider mb-1">
               Source Bucket
             </label>
-            <div className="p-2.5 bg-[#C5C3BE]/25 border border-[#C5C3BE] rounded-lg text-xs font-bold text-[#1A1A18]">
-              {sourceBucket.name} (Available: {sourceBucket.allocated.toFixed(2)})
+            <div className="p-2.5 bg-[#C5C3BE]/25 border border-[#C5C3BE] rounded-lg text-xs font-bold text-[#1A1A18] flex items-center justify-between gap-2">
+              <span className="truncate">
+                {sourceBucket.name} (Available:{' '}
+                <span
+                  className="tabular-nums"
+                  aria-label={isMasked('transfer:source') ? 'Hidden available balance' : undefined}
+                >
+                  {isMasked('transfer:source') ? MASKED_DOTS : sourceBucket.allocated.toFixed(2)}
+                </span>
+                )
+              </span>
+              <PrivacyToggleButton fieldKey="transfer:source" label="source balance" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#2E2E2C] uppercase tracking-wider mb-1">
-              Target Bucket
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-bold text-[#2E2E2C] uppercase tracking-wider">
+                Target Bucket
+              </label>
+              <PrivacyToggleButton fieldKey="transfer:targets" label="target balances" />
+            </div>
             <select
               value={targetBucketId}
               onChange={(e) => setTargetBucketId(e.target.value)}
@@ -76,7 +92,7 @@ export const QuickTransferModal: React.FC<QuickTransferModalProps> = ({
             >
               {flatList.map((item) => (
                 <option key={item.node.id} value={item.node.id}>
-                  {item.pathName} ({item.node.allocated.toFixed(2)})
+                  {item.pathName} ({isMasked('transfer:targets') ? MASKED_DOTS : item.node.allocated.toFixed(2)})
                 </option>
               ))}
             </select>
@@ -89,6 +105,8 @@ export const QuickTransferModal: React.FC<QuickTransferModalProps> = ({
             <MathInput
               value={transferAmount}
               onChangeValue={setTransferAmount}
+              privacyKey="transfer:amount"
+              privacyLabel="transfer amount"
               placeholder="0"
               className="w-full text-sm font-bold text-[#1A1A18] bg-[#F0EDE5] border border-[#C5C3BE] rounded-lg p-2 focus:ring-2 focus:ring-[#1A1A18] focus:outline-none tabular-nums"
               title="Transfer amount — supports math formulas e.g. (1000-200)/2"

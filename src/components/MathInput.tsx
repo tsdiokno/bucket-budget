@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { evaluateMathExpression, hasMathExpression, cleanFloat } from '../utils/mathParser';
 import { useHistoryRevision } from '../hooks/useBudgetHistory';
+import { usePrivacy, MASKED_DOTS } from '../hooks/usePrivacy';
+import { PrivacyToggleButton } from './PrivacyToggle';
 import { Calculator } from 'lucide-react';
 
 let mathSessionCounter = 0;
@@ -9,6 +11,9 @@ interface MathInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
   value: number;
   onChangeValue: (val: number, sessionKey?: string) => void;
   liveHistoryKey?: string;
+  privacyKey?: string;
+  privacyLabel?: string;
+  showPrivacyToggle?: boolean;
   onDone?: () => void;
   className?: string;
   placeholder?: string;
@@ -22,6 +27,9 @@ export const MathInput: React.FC<MathInputProps> = ({
   value,
   onChangeValue,
   liveHistoryKey,
+  privacyKey,
+  privacyLabel = 'amount',
+  showPrivacyToggle = true,
   onDone,
   className = '',
   placeholder = '0',
@@ -33,6 +41,8 @@ export const MathInput: React.FC<MathInputProps> = ({
 }) => {
   const historyRevision = useHistoryRevision();
   const prevHistoryRevisionRef = useRef<number>(historyRevision);
+  const { isMasked } = usePrivacy();
+  const masked = privacyKey ? isMasked(privacyKey) : false;
 
   const [text, setText] = useState<string>(() => (value ?? 0).toString());
   const [isFocused, setIsFocused] = useState(false);
@@ -170,23 +180,35 @@ export const MathInput: React.FC<MathInputProps> = ({
   const isFullWidth = className.includes('w-full');
 
   return (
-    <div className={`relative ${isFullWidth ? 'flex w-full' : 'inline-flex'} items-center`}>
+    <div className={`relative ${isFullWidth ? 'flex w-full' : 'inline-flex'} items-center gap-1`}>
       <input
         ref={inputRef}
         type="text"
         inputMode="text"
+        autoComplete="off"
+        spellCheck={false}
+        data-1p-ignore="true"
+        data-lpignore="true"
         value={text}
         onChange={handleChange}
         onFocus={handleFocus}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        title={title}
+        title={masked ? 'Hidden amount (click eye icon to reveal)' : title}
         data-live-math-input={liveHistoryKey ? 'true' : undefined}
         data-math-incomplete={isIncompleteExpression ? 'true' : undefined}
-        className={`${className} transition-all duration-150`}
+        className={`${className} ${isFullWidth ? 'flex-1 min-w-0' : ''} ${masked ? 'privacy-mask-input' : ''} transition-all duration-150`}
         {...rest}
       />
+
+      {privacyKey && showPrivacyToggle && (
+        <PrivacyToggleButton
+          fieldKey={privacyKey}
+          label={privacyLabel}
+          preventBlur
+        />
+      )}
 
       {/* Live PEMDAS evaluation preview popup while typing expressions */}
       {isFocused && isExpression && (
@@ -209,7 +231,7 @@ export const MathInput: React.FC<MathInputProps> = ({
           <Calculator className="w-3 h-3 text-[#C5C3BE] shrink-0" />
           {liveEval && liveEval.success ? (
             <span>
-              = <strong className="text-[#F0EDE5] font-bold">{liveEval.value}</strong>
+              = <strong className="text-[#F0EDE5] font-bold">{masked ? MASKED_DOTS : liveEval.value}</strong>
               <span className="text-[9px] text-[#C5C3BE] ml-1">(Press Enter)</span>
             </span>
           ) : (
@@ -222,3 +244,4 @@ export const MathInput: React.FC<MathInputProps> = ({
     </div>
   );
 };
+

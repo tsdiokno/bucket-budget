@@ -151,6 +151,8 @@ export const BucketModal: React.FC<BucketModalProps> = ({
               <MathInput
                 value={allocated}
                 onChangeValue={setAllocated}
+                privacyKey={`bucket:${node.id}:allocated`}
+                privacyLabel="allocated amount"
                 className="w-full px-3 py-1.5 text-xs font-bold text-[#1A1A18] bg-[#F0EDE5] border border-[#C5C3BE] rounded-lg focus:ring-2 focus:ring-[#1A1A18] focus:outline-none tabular-nums"
                 placeholder="0"
                 title="Current allocated amount — supports PEMDAS math e.g. (1+1-500+3)/6"
@@ -165,6 +167,8 @@ export const BucketModal: React.FC<BucketModalProps> = ({
               <MathInput
                 value={fee}
                 onChangeValue={setFee}
+                privacyKey={`bucket:${node.id}:fee`}
+                privacyLabel="dedicated fee"
                 className="w-full px-3 py-1.5 text-xs font-bold text-[#1A1A18] bg-[#F0EDE5] border border-[#C5C3BE] rounded-lg focus:ring-2 focus:ring-[#1A1A18] focus:outline-none tabular-nums"
                 placeholder="0"
                 title="Dedicated fee — supports PEMDAS math e.g. 50*1.05"
